@@ -1,0 +1,49 @@
+name: Weekly AI Edge newsletter
+
+# Runs every Monday at 13:00 UTC, and can be triggered manually from the
+# Actions tab (optionally as a dry-run preview).
+on:
+  schedule:
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "send = email recipients, preview = generate only"
+        type: choice
+        options: [send, preview]
+        default: send
+      topic:
+        description: "Optional research focus override"
+        required: false
+
+jobs:
+  newsletter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate and send newsletter
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NEWSLETTER_FROM: ${{ secrets.NEWSLETTER_FROM }}
+          NEWSLETTER_REPLY_TO: ${{ secrets.NEWSLETTER_REPLY_TO }}
+          NEWSLETTER_RECIPIENTS_JSON: ${{ secrets.NEWSLETTER_RECIPIENTS_JSON }}
+          NEWSLETTER_TOPIC: ${{ github.event.inputs.topic }}
+        run: |
+          python -m newsletter_agent.cli "${{ github.event.inputs.mode || 'send' }}"
+
+      - name: Upload generated issue
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newsletter-issue
+          path: outputs/*.html
+          if-no-files-found: ignore

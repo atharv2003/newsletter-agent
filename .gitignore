@@ -1,0 +1,16 @@
+# Secrets & local config
+.env
+config/recipients.json
+
+# Generated newsletters (keep the dir, ignore the issues)
+outputs/*.html
+outputs/*.md
+!outputs/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
